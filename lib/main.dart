@@ -1617,3 +1617,922 @@ class DoodleIconButton extends StatelessWidget {
             BoxShadow(color: kInk, offset: Offset(0, 3), blurRadius: 0),
           ],
         ),
+        child: Icon(icon, color: kInk, size: 22),
+      ),
+    );
+  }
+}
+
+// ======================= Doodle illustrations (drawn in code, zero image files) =======================
+Paint _fp(Color c) => Paint()
+  ..color = c
+  ..style = PaintingStyle.fill;
+
+Paint _sp([double w = 3]) => Paint()
+  ..color = kInk
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = w
+  ..strokeCap = StrokeCap.round
+  ..strokeJoin = StrokeJoin.round;
+
+void _rr(Canvas c, Rect r, Color col, [double rad = 8, double w = 3]) {
+  final RRect rr = RRect.fromRectAndRadius(r, Radius.circular(rad));
+  c.drawRRect(rr, _fp(col));
+  c.drawRRect(rr, _sp(w));
+}
+
+void _ov(Canvas c, Rect r, Color col, [double w = 3]) {
+  c.drawOval(r, _fp(col));
+  c.drawOval(r, _sp(w));
+}
+
+void _ci(Canvas c, Offset o, double r, Color col, [double w = 3]) {
+  c.drawCircle(o, r, _fp(col));
+  c.drawCircle(o, r, _sp(w));
+}
+
+void _pg(Canvas c, List<Offset> pts, Color col, [bool close = true]) {
+  final Path p = Path()..moveTo(pts[0].dx, pts[0].dy);
+  for (int i = 1; i < pts.length; i++) {
+    p.lineTo(pts[i].dx, pts[i].dy);
+  }
+  if (close) p.close();
+  c.drawPath(p, _fp(col));
+  c.drawPath(p, _sp());
+}
+
+void _ln(Canvas c, Offset a, Offset b, [double w = 3]) {
+  c.drawLine(a, b, _sp(w));
+}
+
+void _path(Canvas c, Path p, Color col) {
+  c.drawPath(p, _fp(col));
+  c.drawPath(p, _sp());
+}
+
+void _txt(Canvas c, String s, Offset center, double size,
+    [Color color = kInk]) {
+  final TextPainter tp = TextPainter(
+    text: TextSpan(
+      text: s,
+      style: TextStyle(
+        fontSize: size,
+        fontWeight: FontWeight.w900,
+        color: color,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  tp.paint(c, center - Offset(tp.width / 2, tp.height / 2));
+}
+
+Path _starPath(Offset ctr, double r) {
+  final Path p = Path();
+  for (int i = 0; i < 10; i++) {
+    final double rad = i.isEven ? r : r * 0.45;
+    final double ang = -pi / 2 + i * pi / 5;
+    final double x = ctr.dx + rad * cos(ang);
+    final double y = ctr.dy + rad * sin(ang);
+    if (i == 0) {
+      p.moveTo(x, y);
+    } else {
+      p.lineTo(x, y);
+    }
+  }
+  p.close();
+  return p;
+}
+
+Path _heartPath(Offset ctr, double s) {
+  final Path p = Path();
+  p.moveTo(ctr.dx, ctr.dy + s * 0.9);
+  p.cubicTo(ctr.dx - s * 1.8, ctr.dy - s * 0.2, ctr.dx - s * 0.9,
+      ctr.dy - s * 1.4, ctr.dx, ctr.dy - s * 0.4);
+  p.cubicTo(ctr.dx + s * 0.9, ctr.dy - s * 1.4, ctr.dx + s * 1.8,
+      ctr.dy - s * 0.2, ctr.dx, ctr.dy + s * 0.9);
+  p.close();
+  return p;
+}
+
+Path _crescentPath(Offset ctr, double r) {
+  final Path a = Path()..addOval(Rect.fromCircle(center: ctr, radius: r));
+  final Path b = Path()
+    ..addOval(Rect.fromCircle(
+        center: ctr + Offset(r * 0.45, -r * 0.1), radius: r * 0.82));
+  return Path.combine(PathOperation.difference, a, b);
+}
+
+void _dots(Canvas c, int n, double x, double y, double r, Color col,
+    {int cols = 4, int crossed = 0}) {
+  final double step = r * 2.5;
+  for (int i = 0; i < n; i++) {
+    final Offset o = Offset(x + (i % cols) * step, y + (i ~/ cols) * step);
+    _ci(c, o, r, col, 2.2);
+    if (i >= n - crossed) {
+      _ln(c, o + Offset(-r, -r), o + Offset(r, r), 2.6);
+      _ln(c, o + Offset(r, -r), o + Offset(-r, r), 2.6);
+    }
+  }
+}
+
+int _ai(List<String> a, int i, int d) =>
+    i < a.length ? (int.tryParse(a[i]) ?? d) : d;
+
+class DoodlePainter extends CustomPainter {
+  final String art;
+  const DoodlePainter(this.art);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+    final double s = min(size.width / 200, size.height / 140);
+    canvas.save();
+    canvas.translate((size.width - 200 * s) / 2, (size.height - 140 * s) / 2);
+    canvas.scale(s, s);
+    final List<String> parts = art.split(':');
+    final List<String> args =
+        parts.length > 1 ? parts[1].split(',') : <String>[];
+    try {
+      _draw(canvas, parts[0], args);
+    } catch (_) {}
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant DoodlePainter old) => old.art != art;
+
+  void _draw(Canvas c, String id, List<String> a) {
+    switch (id) {
+      // ---------------- riddles ----------------
+      case 'hole':
+        _rr(c, const Rect.fromLTWH(10, 85, 180, 50), kBrown, 6);
+        _ov(c, const Rect.fromLTWH(55, 82, 90, 28), kInk);
+        _pg(c, const [Offset(150, 30), Offset(160, 30), Offset(150, 85)], kGrey);
+        _rr(c, const Rect.fromLTWH(140, 15, 30, 22), kGrey, 5);
+        _ci(c, const Offset(30, 80), 12, kBrown);
+        _ci(c, const Offset(172, 82), 10, kBrown);
+        _txt(c, '؟', const Offset(100, 40), 36);
+        break;
+      case 'needle':
+        _ln(c, const Offset(40, 115), const Offset(160, 25), 5);
+        _ov(c, const Rect.fromLTWH(150, 15, 14, 24), kCream);
+        final Path th = Path()
+          ..moveTo(157, 27)
+          ..cubicTo(190, 50, 120, 70, 150, 100)
+          ..cubicTo(170, 120, 110, 125, 90, 120);
+        c.drawPath(th, _sp(2.5)..color = kCoral);
+        break;
+      case 'comb':
+        _rr(c, const Rect.fromLTWH(25, 40, 150, 30), kSunny, 8);
+        for (int i = 0; i < 11; i++) {
+          _ln(c, Offset(33.0 + i * 13.4, 70), Offset(33.0 + i * 13.4, 108), 3);
+        }
+        for (int i = 0; i < 3; i++) {
+          final Path h = Path()
+            ..moveTo(50.0 + i * 45, 12)
+            ..quadraticBezierTo(70.0 + i * 45, 30, 50.0 + i * 45, 40);
+          c.drawPath(h, _sp(3)..color = kBrown);
+        }
+        break;
+      case 'sound':
+        _ov(c, const Rect.fromLTWH(110, 25, 60, 90), kPink);
+        c.drawArc(const Rect.fromLTWH(125, 50, 30, 40), 0, 4.5, false, _sp(2.5));
+        for (int i = 0; i < 3; i++) {
+          final double r = 18.0 + i * 16;
+          c.drawArc(Rect.fromCircle(center: const Offset(85, 70), radius: r),
+              2.4, 1.4, false, _sp(3.5)..color = kTeal);
+        }
+        _ci(c, const Offset(40, 70), 8, kSunny);
+        break;
+      case 'pencil':
+        c.save();
+        c.translate(100, 70);
+        c.rotate(-0.6);
+        _rr(c, const Rect.fromLTWH(-70, -14, 100, 28), kSunny, 4);
+        _pg(c, const [Offset(30, -14), Offset(65, 0), Offset(30, 14)], kBrown);
+        _rr(c, const Rect.fromLTWH(-90, -14, 20, 28), kPink, 6);
+        _ln(c, const Offset(-70, -14), const Offset(-70, 14));
+        c.restore();
+        final Path sq = Path()
+          ..moveTo(20, 125)
+          ..quadraticBezierTo(45, 100, 70, 125)
+          ..quadraticBezierTo(90, 140, 110, 120);
+        c.drawPath(sq, _sp(2.5)..color = kTeal);
+        break;
+      case 'nail':
+        _rr(c, const Rect.fromLTWH(10, 100, 180, 30), kBrown, 4);
+        _rr(c, const Rect.fromLTWH(92, 25, 16, 6), kGrey, 2);
+        _rr(c, const Rect.fromLTWH(96, 30, 8, 72), kGrey, 2);
+        c.save();
+        c.translate(135, 30);
+        c.rotate(0.5);
+        _rr(c, const Rect.fromLTWH(-8, -5, 16, 55), kBrown, 3);
+        _rr(c, const Rect.fromLTWH(-30, -20, 60, 28), kGrey, 5);
+        c.restore();
+        break;
+      case 'clock':
+        _ci(c, const Offset(100, 70), 55, Colors.white);
+        for (int i = 0; i < 12; i++) {
+          final double an = i * pi / 6;
+          _ln(c, Offset(100 + 44 * sin(an), 70 - 44 * cos(an)),
+              Offset(100 + 50 * sin(an), 70 - 50 * cos(an)), 3);
+        }
+        _ln(c, const Offset(100, 70), const Offset(100, 35), 4);
+        _ln(c, const Offset(100, 70), const Offset(125, 82), 4);
+        _ci(c, const Offset(100, 70), 4, kInk);
+        break;
+      case 'shoe':
+        _pg(c, const [
+          Offset(30, 40), Offset(80, 40), Offset(90, 70), Offset(160, 80),
+          Offset(175, 105), Offset(25, 105),
+        ], kCoral);
+        _rr(c, const Rect.fromLTWH(22, 102, 158, 14), kInk, 5);
+        _ln(c, const Offset(82, 52), const Offset(100, 56), 2.5);
+        _ln(c, const Offset(86, 62), const Offset(106, 66), 2.5);
+        break;
+      case 'door':
+        _rr(c, const Rect.fromLTWH(55, 10, 90, 120), kBrown, 10);
+        _rr(c, const Rect.fromLTWH(68, 24, 64, 40), const Color(0xFFD9A77B), 6);
+        _rr(c, const Rect.fromLTWH(68, 74, 64, 44), const Color(0xFFD9A77B), 6);
+        _ci(c, const Offset(132, 75), 6, kSunny);
+        break;
+      case 'calendar':
+        _rr(c, const Rect.fromLTWH(40, 15, 120, 115), Colors.white, 10);
+        _rr(c, const Rect.fromLTWH(40, 15, 120, 28), kCoral, 10);
+        _ci(c, const Offset(70, 15), 5, kInk);
+        _ci(c, const Offset(130, 15), 5, kInk);
+        for (int r = 0; r < 3; r++) {
+          for (int k = 0; k < 5; k++) {
+            c.drawCircle(Offset(60.0 + k * 20, 62.0 + r * 20), 3, _fp(kGrey));
+          }
+        }
+        _txt(c, '28', const Offset(100, 105), 20);
+        break;
+      case 'mountain':
+        _pg(c, const [Offset(5, 130), Offset(70, 30), Offset(135, 130)], kGrey);
+        _pg(c, const [Offset(80, 130), Offset(135, 55), Offset(195, 130)],
+            const Color(0xFFB9B2A4));
+        _pg(c, const [Offset(52, 58), Offset(70, 30), Offset(88, 58),
+          Offset(76, 52), Offset(70, 60), Offset(62, 52)], Colors.white);
+        _ln(c, const Offset(70, 30), const Offset(70, 12), 2.5);
+        _pg(c, const [Offset(70, 12), Offset(90, 18), Offset(70, 24)], kCoral);
+        break;
+      case 'road':
+        _pg(c, const [Offset(90, 20), Offset(110, 20), Offset(185, 130),
+          Offset(15, 130)], kGrey);
+        for (int i = 0; i < 4; i++) {
+          final double y = 35.0 + i * 24;
+          _ln(c, Offset(100, y), Offset(100, y + 10), 3.5);
+        }
+        _txt(c, '؟', const Offset(100, 10), 24);
+        break;
+      case 'candle':
+        _rr(c, const Rect.fromLTWH(78, 55, 44, 75), Colors.white, 6);
+        _ln(c, const Offset(100, 55), const Offset(100, 42), 3);
+        final Path fl = Path()
+          ..moveTo(100, 12)
+          ..quadraticBezierTo(122, 30, 100, 42)
+          ..quadraticBezierTo(78, 30, 100, 12);
+        _path(c, fl, kSunny);
+        _ov(c, const Rect.fromLTWH(82, 68, 10, 22), kSky, 2);
+        break;
+      case 'phone':
+        _rr(c, const Rect.fromLTWH(70, 12, 60, 116), kInk, 12);
+        _rr(c, const Rect.fromLTWH(77, 24, 46, 84), kSky, 4, 2);
+        _ci(c, const Offset(100, 118), 4, kGrey, 2);
+        for (int i = 0; i < 2; i++) {
+          c.drawArc(Rect.fromCircle(center: const Offset(140, 40), radius: 14.0 + i * 12),
+              -0.9, 1.8, false, _sp(3)..color = kTeal);
+        }
+        break;
+      case 'nametag':
+        _rr(c, const Rect.fromLTWH(30, 30, 140, 80), kSunny, 12);
+        _ci(c, const Offset(100, 38), 5, Colors.white, 2.5);
+        _rr(c, const Rect.fromLTWH(50, 55, 100, 40), Colors.white, 6, 2.5);
+        _ln(c, const Offset(62, 75), const Offset(138, 75), 3);
+        _ln(c, const Offset(70, 85), const Offset(125, 85), 2.5);
+        _ln(c, const Offset(100, 38), const Offset(100, 8), 2.5);
+        break;
+      case 'photo':
+        _rr(c, const Rect.fromLTWH(40, 15, 120, 110), kBrown, 6);
+        _rr(c, const Rect.fromLTWH(52, 27, 96, 86), kSky, 3, 2);
+        _ci(c, const Offset(100, 55), 14, kSunny, 2.5);
+        _pg(c, const [Offset(70, 113), Offset(100, 72), Offset(130, 113)],
+            kTeal);
+        _txt(c, '؟', const Offset(150, 20), 30);
+        break;
+      case 'stairs':
+        _pg(c, const [
+          Offset(20, 125), Offset(20, 100), Offset(60, 100), Offset(60, 75),
+          Offset(100, 75), Offset(100, 50), Offset(140, 50), Offset(140, 25),
+          Offset(180, 25), Offset(180, 125),
+        ], kGrey);
+        _ci(c, const Offset(75, 55), 8, kCoral, 2.5);
+        _ln(c, const Offset(75, 63), const Offset(75, 75), 3);
+        break;
+      case 'apples':
+        final int n = _ai(a, 0, 3);
+        _dots(c, n, 60, 60, 16, kBad, cols: 3);
+        _ln(c, const Offset(50, 125), const Offset(150, 125), 3);
+        break;
+      case 'pills':
+        for (int i = 0; i < 3; i++) {
+          c.save();
+          c.translate(45.0 + i * 45, 50);
+          c.rotate(0.5 + i * 0.3);
+          _rr(c, const Rect.fromLTWH(-10, -22, 20, 44), kCoral, 10);
+          _rr(c, const Rect.fromLTWH(-10, -22, 20, 22), Colors.white, 10);
+          c.restore();
+        }
+        _ci(c, const Offset(100, 105), 22, Colors.white);
+        _ln(c, const Offset(100, 105), const Offset(100, 90), 3);
+        _ln(c, const Offset(100, 105), const Offset(112, 108), 3);
+        break;
+      // ---------------- general knowledge ----------------
+      case 'pyramid':
+        _ci(c, const Offset(160, 30), 16, kSunny);
+        _pg(c, const [Offset(10, 120), Offset(80, 25), Offset(150, 120)],
+            const Color(0xFFE9C77B));
+        _pg(c, const [Offset(80, 25), Offset(150, 120), Offset(110, 120)],
+            const Color(0xFFD9AE55));
+        _pg(c, const [Offset(120, 120), Offset(160, 70), Offset(195, 120)],
+            const Color(0xFFE9C77B));
+        _rr(c, const Rect.fromLTWH(0, 118, 200, 20), kSunny, 2);
+        break;
+      case 'fuji':
+        _ci(c, const Offset(100, 38), 26, kBad);
+        _pg(c, const [Offset(10, 125), Offset(100, 45), Offset(190, 125)],
+            kSky);
+        _pg(c, const [Offset(70, 72), Offset(100, 45), Offset(130, 72),
+          Offset(115, 68), Offset(100, 78), Offset(85, 68)], Colors.white);
+        _rr(c, const Rect.fromLTWH(0, 122, 200, 18), kGood, 2);
+        break;
+      case 'globe':
+        _ci(c, const Offset(100, 70), 55, kSky);
+        _path(c, Path()
+          ..moveTo(70, 40)
+          ..quadraticBezierTo(95, 30, 105, 50)
+          ..quadraticBezierTo(90, 70, 75, 62)
+          ..close(), kGood);
+        _path(c, Path()
+          ..moveTo(110, 75)
+          ..quadraticBezierTo(140, 65, 145, 90)
+          ..quadraticBezierTo(125, 115, 112, 100)
+          ..close(), kGood);
+        c.drawOval(const Rect.fromLTWH(70, 15, 60, 110), _sp(2));
+        _ln(c, const Offset(45, 70), const Offset(155, 70), 2);
+        break;
+      case 'rainbow':
+        const List<Color> cols = [
+          Color(0xFFE8554E), Color(0xFFFF9B54), Color(0xFFFFD166),
+          Color(0xFF4CB56B), Color(0xFF2EB8A6), Color(0xFF5B8DEF),
+          Color(0xFFA78BDA),
+        ];
+        for (int i = 0; i < 7; i++) {
+          c.drawArc(
+              Rect.fromCircle(center: const Offset(100, 120), radius: 90.0 - i * 9),
+              pi, pi, false, _sp(9)..color = cols[i]);
+        }
+        _ov(c, const Rect.fromLTWH(5, 105, 50, 28), Colors.white);
+        _ov(c, const Rect.fromLTWH(145, 105, 50, 28), Colors.white);
+        break;
+      case 'ball':
+        _rr(c, const Rect.fromLTWH(0, 112, 200, 28), kGood, 2);
+        _ci(c, const Offset(100, 68), 48, Colors.white);
+        _pg(c, const [Offset(100, 50), Offset(117, 62), Offset(110, 82),
+          Offset(90, 82), Offset(83, 62)], kInk);
+        _ln(c, const Offset(100, 50), const Offset(100, 24), 2.5);
+        _ln(c, const Offset(117, 62), const Offset(142, 55), 2.5);
+        _ln(c, const Offset(83, 62), const Offset(58, 55), 2.5);
+        _ln(c, const Offset(110, 82), const Offset(125, 105), 2.5);
+        _ln(c, const Offset(90, 82), const Offset(75, 105), 2.5);
+        break;
+      case 'planet':
+      case 'mars':
+        final bool red = id == 'mars';
+        _ci(c, const Offset(100, 70), 52, red ? kBad : const Color(0xFFF2B26B));
+        if (red) {
+          _ci(c, const Offset(80, 55), 8, const Color(0xFFC53F38), 2);
+          _ci(c, const Offset(115, 85), 11, const Color(0xFFC53F38), 2);
+          _ci(c, const Offset(122, 52), 5, const Color(0xFFC53F38), 2);
+        } else {
+          c.drawArc(Rect.fromCircle(center: const Offset(100, 70), radius: 40),
+              0.5, 2.1, false, _sp(5)..color = const Color(0xFFD38B45));
+          c.drawArc(Rect.fromCircle(center: const Offset(100, 70), radius: 28),
+              0.3, 2.5, false, _sp(5)..color = const Color(0xFFD38B45));
+          _ov(c, const Rect.fromLTWH(110, 75, 24, 14), kBad, 2.5);
+        }
+        _ci(c, const Offset(24, 25), 5, kSunny, 2);
+        _ci(c, const Offset(176, 115), 4, kSunny, 2);
+        break;
+      case 'waves':
+        _rr(c, const Rect.fromLTWH(0, 55, 200, 85), kSky, 4);
+        for (int r = 0; r < 3; r++) {
+          final Path w = Path()..moveTo(0, 75.0 + r * 25);
+          for (int k = 0; k < 5; k++) {
+            w.quadraticBezierTo(20.0 + k * 40, 62.0 + r * 25, 40.0 + k * 40,
+                75.0 + r * 25);
+          }
+          c.drawPath(w, _sp(3));
+        }
+        _pg(c, const [Offset(100, 10), Offset(100, 55), Offset(135, 55)],
+            Colors.white);
+        _ln(c, const Offset(100, 8), const Offset(100, 60), 3);
+        _pg(c, const [Offset(85, 55), Offset(115, 55), Offset(108, 66), Offset(92, 66)], kCoral);
+        break;
+      case 'river':
+        _rr(c, const Rect.fromLTWH(0, 0, 200, 140), const Color(0xFFBFE3A8), 4, 0);
+        final Path rv = Path()
+          ..moveTo(30, 0)
+          ..cubicTo(90, 40, 20, 80, 80, 110)
+          ..cubicTo(120, 130, 160, 120, 180, 140);
+        c.drawPath(rv, _sp(26)..color = kSky);
+        c.drawPath(rv, _sp(2.5)..color = Colors.white);
+        _pg(c, const [Offset(140, 40), Offset(155, 15), Offset(170, 40)], kGood);
+        _ln(c, const Offset(155, 40), const Offset(155, 52), 3);
+        break;
+      case 'paw':
+        _ov(c, const Rect.fromLTWH(65, 65, 70, 58), kBrown);
+        _ov(c, const Rect.fromLTWH(30, 50, 28, 36), kBrown);
+        _ov(c, const Rect.fromLTWH(62, 18, 28, 38), kBrown);
+        _ov(c, const Rect.fromLTWH(110, 18, 28, 38), kBrown);
+        _ov(c, const Rect.fromLTWH(142, 50, 28, 36), kBrown);
+        _ln(c, const Offset(6, 40), const Offset(24, 40), 3);
+        _ln(c, const Offset(0, 60), const Offset(20, 60), 3);
+        break;
+      case 'flag':
+        _ln(c, const Offset(60, 15), const Offset(60, 130), 5);
+        _pg(c, const [Offset(60, 20), Offset(150, 20), Offset(135, 45),
+          Offset(150, 70), Offset(60, 70)], kBad);
+        _ci(c, const Offset(95, 45), 12, Colors.white, 2.5);
+        _ci(c, const Offset(60, 132), 7, kInk);
+        break;
+      case 'thermo':
+        _rr(c, const Rect.fromLTWH(88, 10, 24, 90), Colors.white, 12);
+        _ci(c, const Offset(100, 108), 20, kGrey);
+        _rr(c, const Rect.fromLTWH(95, 45, 10, 62), kGrey, 4, 2);
+        for (int i = 0; i < 5; i++) {
+          _ln(c, Offset(118, 25.0 + i * 14), Offset(130, 25.0 + i * 14), 2.5);
+        }
+        break;
+      case 'bone':
+        c.save();
+        c.translate(100, 70);
+        c.rotate(-0.5);
+        _rr(c, const Rect.fromLTWH(-60, -9, 120, 18), Colors.white, 6);
+        for (final Offset o in const [
+          Offset(-64, -10), Offset(-64, 10), Offset(64, -10), Offset(64, 10),
+        ]) {
+          _ci(c, o, 12, Colors.white);
+        }
+        _rr(c, const Rect.fromLTWH(-52, -6, 104, 12), Colors.white, 5, 0);
+        c.restore();
+        break;
+      case 'leaf':
+        _path(c, Path()
+          ..moveTo(40, 110)
+          ..cubicTo(30, 30, 120, 10, 170, 30)
+          ..cubicTo(170, 90, 110, 130, 40, 110), kGood);
+        _ln(c, const Offset(40, 110), const Offset(140, 50), 3);
+        _ci(c, const Offset(150, 100), 22, Colors.white, 2.5);
+        _txt(c, 'CO₂', const Offset(150, 100), 14);
+        break;
+      case 'frame':
+        _rr(c, const Rect.fromLTWH(40, 8, 120, 124), kSunny, 6, 4);
+        _rr(c, const Rect.fromLTWH(52, 20, 96, 100), const Color(0xFFE9D9B5), 3, 2);
+        _ci(c, const Offset(100, 58), 20, const Color(0xFFE6B995));
+        _path(c, Path()
+          ..moveTo(62, 120)
+          ..quadraticBezierTo(100, 70, 138, 120)
+          ..close(), kBrown);
+        break;
+      case 'dunes':
+        _ci(c, const Offset(150, 35), 22, kSunny);
+        _path(c, Path()
+          ..moveTo(0, 120)
+          ..quadraticBezierTo(50, 55, 105, 100)
+          ..quadraticBezierTo(150, 70, 200, 115)
+          ..lineTo(200, 140)
+          ..lineTo(0, 140)
+          ..close(), const Color(0xFFE9C77B));
+        _path(c, Path()
+          ..moveTo(0, 135)
+          ..quadraticBezierTo(60, 95, 120, 130)
+          ..lineTo(200, 140)
+          ..lineTo(0, 140)
+          ..close(), const Color(0xFFD9AE55));
+        break;
+      case 'gold':
+        _pg(c, const [Offset(40, 110), Offset(65, 55), Offset(135, 55),
+          Offset(160, 110)], kSunny);
+        _pg(c, const [Offset(65, 55), Offset(135, 55), Offset(120, 40),
+          Offset(80, 40)], const Color(0xFFFFE9A8));
+        _txt(c, 'Au', const Offset(100, 85), 24);
+        _starPaint(c, const Offset(170, 30), 10);
+        _starPaint(c, const Offset(30, 35), 8);
+        break;
+      case 'speech':
+        _rr(c, const Rect.fromLTWH(15, 15, 110, 55), kTeal, 16);
+        _pg(c, const [Offset(40, 70), Offset(35, 90), Offset(60, 70)], kTeal);
+        _rr(c, const Rect.fromLTWH(75, 70, 110, 55), kSunny, 16);
+        _pg(c, const [Offset(160, 125), Offset(168, 135), Offset(150, 125)], kSunny);
+        for (int i = 0; i < 3; i++) {
+          _ci(c, Offset(45.0 + i * 22, 42), 4, Colors.white, 2);
+          _ci(c, Offset(110.0 + i * 22, 97), 4, kInk, 2);
+        }
+        break;
+      case 'orbit':
+        _ci(c, const Offset(100, 70), 14, kSunny);
+        for (int i = 0; i < 8; i++) {
+          final double rx = 22.0 + i * 10;
+          final double ry = 14.0 + i * 7;
+          c.drawOval(Rect.fromCenter(center: const Offset(100, 70), width: rx * 2, height: ry * 2),
+              _sp(1.2)..color = kGrey);
+          final double an = i * 0.9 + 0.5;
+          _ci(c, Offset(100 + rx * cos(an), 70 + ry * sin(an)), 4.5,
+              i.isEven ? kCoral : kTeal, 2);
+        }
+        break;
+      // ---------------- math ----------------
+      case 'plus':
+        final int n1 = _ai(a, 0, 3);
+        final int n2 = _ai(a, 1, 3);
+        _dots(c, n1, 18, 40, 9, kBad, cols: 3);
+        _txt(c, '+', const Offset(100, 70), 34, kCoral);
+        _dots(c, n2, 122, 40, 9, kTeal, cols: 3);
+        break;
+      case 'minus':
+        final int m1 = _ai(a, 0, 5);
+        final int m2 = _ai(a, 1, 2);
+        _dots(c, m1, 38, 40, 12, kBad, cols: 5, crossed: m2);
+        break;
+      case 'times':
+        final int cols2 = _ai(a, 0, 3);
+        final int rows2 = _ai(a, 1, 3);
+        final double cell = min(180.0 / cols2, 120.0 / rows2);
+        final double ox = (200 - cell * cols2) / 2;
+        final double oy = (140 - cell * rows2) / 2;
+        for (int r = 0; r < rows2; r++) {
+          for (int k = 0; k < cols2; k++) {
+            _rr(c, Rect.fromLTWH(ox + k * cell + 1.5, oy + r * cell + 1.5,
+                cell - 3, cell - 3), (r + k).isEven ? kTeal : kSky, 3, 1.8);
+          }
+        }
+        break;
+      case 'divide':
+        final int tot = _ai(a, 0, 8);
+        final int grp = _ai(a, 1, 2);
+        final int per = tot ~/ max(grp, 1);
+        final double bw = 180.0 / grp;
+        for (int g = 0; g < grp; g++) {
+          _rr(c, Rect.fromLTWH(10 + g * bw + 3, 25, bw - 6, 90), Colors.white, 8);
+          _dots(c, per, 10 + g * bw + bw * 0.25, 45, 6, kSunny, cols: 2);
+        }
+        break;
+      case 'pie':
+        final int num = _ai(a, 0, 1);
+        final int den = _ai(a, 1, 2);
+        _ci(c, const Offset(100, 70), 55, Colors.white);
+        const Rect pr = Rect.fromLTWH(45, 15, 110, 110);
+        final double sw = 2 * pi / den;
+        c.drawArc(pr, -pi / 2, sw * num, true, _fp(kCoral));
+        for (int i = 0; i < den; i++) {
+          final double an = -pi / 2 + i * sw;
+          _ln(c, const Offset(100, 70),
+              Offset(100 + 55 * cos(an), 70 + 55 * sin(an)), 2.5);
+        }
+        c.drawCircle(const Offset(100, 70), 55, _sp());
+        break;
+      case 'numline':
+        final int at = _ai(a, 0, 5);
+        final int mx = _ai(a, 1, 10);
+        _ln(c, const Offset(15, 85), const Offset(185, 85), 4);
+        for (int i = 0; i <= 10; i++) {
+          _ln(c, Offset(20.0 + i * 16, 78), Offset(20.0 + i * 16, 92), 2.5);
+        }
+        final double px = 20 + 160.0 * at / mx;
+        _ci(c, Offset(px, 55), 14, kCoral);
+        _pg(c, [Offset(px - 6, 66), Offset(px + 6, 66), Offset(px, 80)], kCoral);
+        _txt(c, '؟', Offset(px, 55), 16, Colors.white);
+        break;
+      case 'square':
+        final int sd = _ai(a, 0, 4);
+        final double cl = 110.0 / sd;
+        for (int r = 0; r < sd; r++) {
+          for (int k = 0; k < sd; k++) {
+            _rr(c, Rect.fromLTWH(45 + k * cl + 1, 15 + r * cl + 1, cl - 2, cl - 2),
+                kSunny, 2, 1.8);
+          }
+        }
+        _txt(c, '$sd', Offset(30, 70), 20);
+        _txt(c, '$sd', const Offset(100, 133), 20);
+        break;
+      case 'triangle':
+        _pg(c, const [Offset(100, 15), Offset(185, 120), Offset(15, 120)], kSky);
+        c.drawArc(Rect.fromCircle(center: const Offset(100, 15), radius: 22), 1.1, 0.9, false, _sp(3)..color = kCoral);
+        c.drawArc(Rect.fromCircle(center: const Offset(185, 120), radius: 22), 3.14 , 0.85, false, _sp(3)..color = kGood);
+        c.drawArc(Rect.fromCircle(center: const Offset(15, 120), radius: 22), -0.9, 0.9, false, _sp(3)..color = kPurple);
+        _txt(c, '؟', const Offset(100, 78), 28);
+        break;
+      case 'percent':
+        _ci(c, const Offset(60, 70), 42, kSunny);
+        _txt(c, '%', const Offset(60, 70), 52);
+        _rr(c, const Rect.fromLTWH(115, 30, 70, 80), kGood, 8);
+        _ci(c, const Offset(150, 70), 16, kSunny, 2.5);
+        break;
+      case 'calc':
+        _rr(c, const Rect.fromLTWH(55, 8, 90, 124), kPurple, 12);
+        _rr(c, const Rect.fromLTWH(64, 18, 72, 28), Colors.white, 5, 2.5);
+        for (int r = 0; r < 4; r++) {
+          for (int k = 0; k < 3; k++) {
+            _rr(c, Rect.fromLTWH(65.0 + k * 24, 55.0 + r * 18, 18, 13),
+                k == 2 ? kSunny : Colors.white, 4, 2);
+          }
+        }
+        _txt(c, '؟', const Offset(120, 32), 18);
+        break;
+      case 'rect':
+        final int w1 = _ai(a, 0, 4);
+        final int h1 = _ai(a, 1, 3);
+        final double u = min(140.0 / w1, 90.0 / h1);
+        final double rw = u * w1;
+        final double rh = u * h1;
+        final double rx0 = (200 - rw) / 2;
+        final double ry0 = (140 - rh) / 2;
+        _rr(c, Rect.fromLTWH(rx0, ry0, rw, rh), kSky, 3);
+        for (int i = 1; i < w1; i++) {
+          _ln(c, Offset(rx0 + i * u, ry0), Offset(rx0 + i * u, ry0 + rh), 1.2);
+        }
+        for (int i = 1; i < h1; i++) {
+          _ln(c, Offset(rx0, ry0 + i * u), Offset(rx0 + rw, ry0 + i * u), 1.2);
+        }
+        _txt(c, '$w1', Offset(100, ry0 - 10), 18);
+        _txt(c, '$h1', Offset(rx0 - 14, 70), 18);
+        break;
+      case 'sqrt':
+        final Path sr = Path()
+          ..moveTo(35, 75)
+          ..lineTo(50, 70)
+          ..lineTo(68, 115)
+          ..lineTo(92, 20)
+          ..lineTo(170, 20);
+        c.drawPath(sr, _sp(6)..color = kTeal);
+        _txt(c, '؟', const Offset(130, 60), 38);
+        break;
+      case 'coins':
+        for (int s = 0; s < 4; s++) {
+          for (int i = 0; i < 4; i++) {
+            _ov(c, Rect.fromLTWH(20.0 + s * 42, 100.0 - i * 14, 36, 16),
+                kSunny, 2.5);
+          }
+        }
+        _txt(c, '25', const Offset(100, 20), 22);
+        break;
+      case 'car':
+        _rr(c, const Rect.fromLTWH(35, 60, 130, 35), kCoral, 10);
+        _pg(c, const [Offset(60, 60), Offset(80, 35), Offset(125, 35),
+          Offset(145, 60)], kCoral);
+        _pg(c, const [Offset(70, 58), Offset(85, 40), Offset(100, 40), Offset(100, 58)], kSky);
+        _pg(c, const [Offset(106, 58), Offset(106, 40), Offset(122, 40), Offset(136, 58)], kSky);
+        _ci(c, const Offset(65, 98), 14, kInk);
+        _ci(c, const Offset(135, 98), 14, kInk);
+        _ci(c, const Offset(65, 98), 5, kGrey, 2);
+        _ci(c, const Offset(135, 98), 5, kGrey, 2);
+        _ln(c, const Offset(5, 65), const Offset(25, 65), 3);
+        _ln(c, const Offset(0, 80), const Offset(22, 80), 3);
+        _txt(c, '60', const Offset(100, 125), 18);
+        break;
+      // ---------------- islamic ----------------
+      case 'pillars':
+        _pg(c, const [Offset(15, 40), Offset(100, 8), Offset(185, 40)], kSunny);
+        for (int i = 0; i < 5; i++) {
+          _rr(c, Rect.fromLTWH(25.0 + i * 32, 42, 18, 75), Colors.white, 3);
+        }
+        _rr(c, const Rect.fromLTWH(10, 117, 180, 16), kSunny, 3);
+        break;
+      case 'quran':
+        _path(c, Path()
+          ..moveTo(100, 40)
+          ..quadraticBezierTo(60, 25, 20, 38)
+          ..lineTo(20, 115)
+          ..quadraticBezierTo(60, 102, 100, 118)
+          ..close(), kGood);
+        _path(c, Path()
+          ..moveTo(100, 40)
+          ..quadraticBezierTo(140, 25, 180, 38)
+          ..lineTo(180, 115)
+          ..quadraticBezierTo(140, 102, 100, 118)
+          ..close(), kGood);
+        c.drawPath(_starPath(const Offset(60, 75), 16), _fp(kSunny));
+        c.drawPath(_starPath(const Offset(60, 75), 16), _sp(2.5));
+        c.drawPath(_starPath(const Offset(140, 75), 16), _fp(kSunny));
+        c.drawPath(_starPath(const Offset(140, 75), 16), _sp(2.5));
+        break;
+      case 'minaret':
+        _rr(c, const Rect.fromLTWH(80, 45, 40, 85), Colors.white, 4);
+        _path(c, Path()
+          ..moveTo(75, 45)
+          ..quadraticBezierTo(100, 0, 125, 45)
+          ..close(), kTeal);
+        _ln(c, const Offset(100, 12), const Offset(100, 2), 3);
+        _rr(c, const Rect.fromLTWH(70, 62, 60, 8), kSunny, 3);
+        _rr(c, const Rect.fromLTWH(93, 85, 14, 24), kInk, 6);
+        _path(c, Path()
+          ..moveTo(140, 130)
+          ..quadraticBezierTo(165, 80, 190, 130)
+          ..close(), kSunny);
+        break;
+      case 'rug':
+        _rr(c, const Rect.fromLTWH(35, 12, 130, 116), kCoral, 10);
+        _rr(c, const Rect.fromLTWH(47, 24, 106, 92), kSunny, 6, 2);
+        _path(c, Path()
+          ..moveTo(75, 100)
+          ..lineTo(75, 62)
+          ..quadraticBezierTo(100, 25, 125, 62)
+          ..lineTo(125, 100)
+          ..close(), kTeal);
+        for (int i = 0; i < 6; i++) {
+          _ln(c, Offset(45.0 + i * 22, 128), Offset(45.0 + i * 22, 137), 2.5);
+        }
+        break;
+      case 'kaaba':
+        _pg(c, const [Offset(45, 45), Offset(125, 45), Offset(125, 125),
+          Offset(45, 125)], kInk);
+        _pg(c, const [Offset(125, 45), Offset(165, 30), Offset(165, 110),
+          Offset(125, 125)], const Color(0xFF4A443E));
+        _pg(c, const [Offset(45, 45), Offset(125, 45), Offset(165, 30),
+          Offset(85, 30)], const Color(0xFF4A443E));
+        _rr(c, const Rect.fromLTWH(45, 62, 80, 10), kSunny, 2, 2);
+        _rr(c, const Rect.fromLTWH(60, 85, 20, 40), kSunny, 3, 2);
+        break;
+      case 'crescent':
+        _ci(c, const Offset(100, 70), 58, const Color(0xFF3B6EA5), 0);
+        c.drawPath(_crescentPath(const Offset(95, 70), 42), _fp(kSunny));
+        c.drawPath(_crescentPath(const Offset(95, 70), 42), _sp());
+        _starPaint(c, const Offset(138, 62), 13);
+        break;
+      case 'gate':
+        _rr(c, const Rect.fromLTWH(30, 20, 140, 110), const Color(0xFFE9C77B), 8);
+        _path(c, Path()
+          ..moveTo(55, 130)
+          ..lineTo(55, 70)
+          ..quadraticBezierTo(100, 5, 145, 70)
+          ..lineTo(145, 130)
+          ..close(), kGood);
+        _ln(c, const Offset(100, 30), const Offset(100, 130), 3);
+        _ci(c, const Offset(92, 85), 4, kSunny, 2);
+        _ci(c, const Offset(108, 85), 4, kSunny, 2);
+        _txt(c, '8', const Offset(165, 12), 16);
+        break;
+      case 'cave':
+        _rr(c, const Rect.fromLTWH(0, 0, 200, 140), const Color(0xFF2B3A67), 4, 0);
+        _starPaint(c, const Offset(30, 25), 9);
+        _starPaint(c, const Offset(165, 30), 7);
+        _path(c, Path()
+          ..moveTo(0, 140)
+          ..lineTo(0, 90)
+          ..quadraticBezierTo(100, -20, 200, 90)
+          ..lineTo(200, 140)
+          ..close(), const Color(0xFF8B7355));
+        _path(c, Path()
+          ..moveTo(70, 140)
+          ..lineTo(70, 105)
+          ..quadraticBezierTo(100, 60, 130, 105)
+          ..lineTo(130, 140)
+          ..close(), kInk);
+        _ci(c, const Offset(100, 115), 6, kSunny, 2);
+        break;
+      case 'stars':
+        _starPaint(c, const Offset(100, 40), 30);
+        _starPaint(c, const Offset(45, 95), 20);
+        _starPaint(c, const Offset(155, 95), 20);
+        _starPaint(c, const Offset(30, 30), 9);
+        _starPaint(c, const Offset(175, 28), 11);
+        _starPaint(c, const Offset(100, 120), 10);
+        break;
+      case 'whale':
+        _path(c, Path()
+          ..moveTo(20, 85)
+          ..quadraticBezierTo(40, 25, 110, 40)
+          ..quadraticBezierTo(165, 50, 165, 90)
+          ..quadraticBezierTo(90, 125, 20, 85)
+          ..close(), kSky);
+        _path(c, Path()
+          ..moveTo(160, 80)
+          ..quadraticBezierTo(185, 60, 192, 40)
+          ..quadraticBezierTo(182, 78, 195, 100)
+          ..quadraticBezierTo(170, 98, 158, 92)
+          ..close(), kSky);
+        _ci(c, const Offset(55, 68), 4, kInk);
+        c.drawArc(Rect.fromCircle(center: const Offset(50, 80), radius: 20), 0.3, 1.2, false, _sp(2.5));
+        _ln(c, const Offset(80, 38), const Offset(80, 15), 2.5);
+        _ln(c, const Offset(80, 15), const Offset(68, 6), 2.5);
+        _ln(c, const Offset(80, 15), const Offset(92, 6), 2.5);
+        _rr(c, const Rect.fromLTWH(0, 118, 200, 22), kTeal, 2);
+        break;
+      case 'ark':
+        _rr(c, const Rect.fromLTWH(60, 50, 80, 35), kBrown, 4);
+        _rr(c, const Rect.fromLTWH(85, 28, 30, 24), const Color(0xFFD9A77B), 4);
+        _path(c, Path()
+          ..moveTo(15, 80)
+          ..lineTo(185, 80)
+          ..quadraticBezierTo(165, 120, 135, 120)
+          ..lineTo(65, 120)
+          ..quadraticBezierTo(35, 120, 15, 80)
+          ..close(), kBrown);
+        for (int i = 0; i < 3; i++) {
+          _ci(c, Offset(75.0 + i * 25, 68), 5, Colors.white, 2);
+        }
+        for (int i = 0; i < 6; i++) {
+          _ln(c, Offset(15.0 + i * 35, 10), Offset(8.0 + i * 35, 28), 2.5);
+        }
+        _ln(c, const Offset(0, 125), const Offset(200, 125), 3);
+        break;
+      case 'night':
+        _rr(c, const Rect.fromLTWH(0, 0, 200, 140), const Color(0xFF2B3A67), 4, 0);
+        c.drawPath(_crescentPath(const Offset(60, 50), 34), _fp(kSunny));
+        c.drawPath(_crescentPath(const Offset(60, 50), 34), _sp());
+        _starPaint(c, const Offset(130, 35), 12);
+        _starPaint(c, const Offset(165, 75), 9);
+        _starPaint(c, const Offset(110, 85), 8);
+        _starPaint(c, const Offset(30, 105), 7);
+        _path(c, Path()
+          ..moveTo(0, 140)
+          ..lineTo(0, 118)
+          ..quadraticBezierTo(60, 100, 120, 125)
+          ..quadraticBezierTo(160, 112, 200, 120)
+          ..lineTo(200, 140)
+          ..close(), kInk);
+        break;
+      case 'heart':
+        c.drawPath(_heartPath(const Offset(100, 62), 38), _fp(kBad));
+        c.drawPath(_heartPath(const Offset(100, 62), 38), _sp());
+        _starPaint(c, const Offset(100, 62), 14);
+        break;
+      case 'fire':
+        _path(c, Path()
+          ..moveTo(100, 8)
+          ..cubicTo(150, 50, 165, 90, 130, 125)
+          ..cubicTo(110, 140, 90, 140, 70, 125)
+          ..cubicTo(35, 95, 55, 55, 100, 8)
+          ..close(), kCoral);
+        _path(c, Path()
+          ..moveTo(100, 55)
+          ..cubicTo(130, 85, 135, 105, 118, 122)
+          ..cubicTo(108, 130, 92, 130, 82, 122)
+          ..cubicTo(65, 105, 75, 85, 100, 55)
+          ..close(), kSunny);
+        break;
+      case 'hand5':
+        _rr(c, const Rect.fromLTWH(60, 70, 80, 60), kPink, 14);
+        for (int i = 0; i < 4; i++) {
+          _rr(c, Rect.fromLTWH(60.0 + i * 20, 20.0 + (i == 0 || i == 3 ? 12 : 0), 17,
+              60), kPink, 8);
+        }
+        c.save();
+        c.translate(60, 100);
+        c.rotate(-0.9);
+        _rr(c, const Rect.fromLTWH(-45, -9, 55, 18), kPink, 9);
+        c.restore();
+        break;
+      case 'scroll':
+        _rr(c, const Rect.fromLTWH(45, 20, 110, 100), const Color(0xFFF2E3BF), 4);
+        _ov(c, const Rect.fromLTWH(35, 12, 130, 18), kBrown);
+        _ov(c, const Rect.fromLTWH(35, 110, 130, 18), kBrown);
+        for (int i = 0; i < 4; i++) {
+          _ln(c, Offset(62, 45.0 + i * 16), Offset(138, 45.0 + i * 16), 2.5);
+        }
+        break;
+      // ---------------- misc / icons ----------------
+      case 'bulb':
+        _ci(c, const Offset(100, 60), 40, kSunny);
+        _rr(c, const Rect.fromLTWH(82, 98, 36, 22), kGrey, 5);
+        _ln(c, const Offset(86, 108), const Offset(114, 108), 2.5);
+        _ln(c, const Offset(100, 8), const Offset(100, -2), 3);
+        _ln(c, const Offset(50, 25), const Offset(42, 17), 3);
+        _ln(c, const Offset(150, 25), const Offset(158, 17), 3);
+        _txt(c, '؟', const Offset(100, 60), 36);
+        break;
+      case 'brain':
+        _ci(c, const Offset(78, 62), 36, kPink);
+        _ci(c, const Offset(122, 62), 36, kPink);
+        _ci(c, const Offset(100, 38), 28, kPink);
+        _ci(c, const Offset(100, 88), 28, kPink);
+        _ln(c, const Offset(100, 20), const Offset(100, 112), 3);
+        c.drawArc(Rect.fromCircle(center: const Offset(78, 62), radius: 16), 3.5, 2.6, false, _sp(2.5));
+        c.drawArc(Rect.fromCircle(center: const Offset(122, 62), radius: 16), 3.7, 2.6, false, _sp(2.5));
+        _ci(c, const Offset(88, 55), 4, kInk, 2);
+        _ci(c, const Offset(112, 55), 4, kInk, 2);
+        _starPaint(c, const Offset(165, 25), 10);
+        _starPaint(c, const Offset(30, 105), 8);
+        break;
+      default:
+        _txt(c, '؟', const Offset(100, 70), 60);
+    }
+  }
+
+  void _starPaint(Canvas c, Offset o, double r) {
+    c.drawPath(_starPath(o, r), _fp(kSunny));
+    c.drawPath(_starPath(o, r), _sp(2.2));
+  }
+}
